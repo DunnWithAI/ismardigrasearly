@@ -29,7 +29,9 @@ function showYear(value) {
   const isHome = yearFromUrl() === null;
   const hasPage = MardiGras.STATIC_YEARS.includes(value);
 
-  document.title = isHome ? MardiGras.homeTitle(season) : MardiGras.yearTitle(value, season);
+  document.title = isHome ? MardiGras.homeTitle(season) : MardiGras.yearTitle(value);
+  document.querySelector('meta[name="description"]').content =
+    isHome ? MardiGras.homeDescription(season) : MardiGras.yearDescription(value);
   document.querySelector('link[rel="canonical"]').href =
     `https://ismardigrasearly.com${!isHome && hasPage ? `/${value}` : "/"}`;
 

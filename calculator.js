@@ -3,12 +3,13 @@
 const MS_DAY = 24 * 60 * 60 * 1000;
 const FIRST_YEAR = 1583;
 const LAST_YEAR = 9999;
-const FIRST_STATIC_YEAR = 2018;
-const LAST_STATIC_YEAR = 2040;
-const STATIC_YEARS = Array.from(
-  { length: LAST_STATIC_YEAR - FIRST_STATIC_YEAR + 1 },
-  (_, i) => FIRST_STATIC_YEAR + i
-);
+const FIRST_STATIC_YEAR = 1900;
+const LAST_STATIC_YEAR = 3000;
+const CHART_LENGTH = 23;
+const MAIN_CHART_START = 2018;
+const STATIC_YEARS = yearsFrom(FIRST_STATIC_YEAR, LAST_STATIC_YEAR - FIRST_STATIC_YEAR + 1);
+// The years people look up: these get their own share card and a place in the sitemap.
+const FEATURED_YEARS = yearsFrom(2000, 51);
 const MONTHS = ["Jan", "Feb", "Mar"];
 const possibleDates = buildPossibleDates();
 
@@ -29,6 +30,10 @@ const RARITIES = [
   { name: "Common", below: 1 },
 ];
 let dateShares = null;
+
+function yearsFrom(start, count) {
+  return Array.from({ length: count }, (_, i) => start + i);
+}
 
 function buildPossibleDates() {
   const dates = [];
@@ -172,19 +177,18 @@ function yearAnswer(year, season) {
   return `${answer}. Mardi Gras ${year} ${year < season ? "was" : "is"} ${name.toLowerCase()}.`;
 }
 
-function yearTitle(year, season) {
-  const verb = year < season ? "Was" : "Is";
-  return `Mardi Gras ${year} ${verb} ${bucketForYear(year).name}: Fat Tuesday ${verb} ${formatDate(mardiGrasDate(year))}`;
+// Titles and descriptions avoid "is" and "was" so saved pages stay true after the season ends.
+function yearTitle(year) {
+  return `Mardi Gras ${year}: ${bucketForYear(year).name}, Fat Tuesday ${formatDate(mardiGrasDate(year))}`;
 }
 
-function yearDescription(year, season) {
+function yearDescription(year) {
   const date = mardiGrasDate(year);
-  const verb = year < season ? "was" : "is";
   const index = findDateIndex(date);
   const { before } = neighborYears(index, year);
   const rare = rarityForIndex(index).name.toLowerCase().includes("rare");
-  const ending = rare && before ? `It's the first on ${formatDate(date)} since ${before}.` : "See how it compares.";
-  return `Mardi Gras ${year} ${verb} ${formatLongDate(date, false)}. That's ${bucketForYear(year).name.toLowerCase()}, with ${kingCakeDays(date)} days of king cake. ${ending}`;
+  const ending = rare && before ? `First on ${formatDate(date)} since ${before}.` : "See how it compares.";
+  return `Mardi Gras ${year}: ${formatLongDate(date, false)}. ${bucketForYear(year).name}, with ${kingCakeDays(date)} days of king cake. ${ending}`;
 }
 
 function homeTitle(season) {
@@ -205,16 +209,20 @@ function yearPath(year) {
   return STATIC_YEARS.includes(year) ? `/${year}` : `/?year=${year}`;
 }
 
+// Most years share one chart. The rest get a chart centered on them, kept to years that have pages
+// when the chosen year has one.
 function chartYears(year) {
-  if (STATIC_YEARS.includes(year)) return STATIC_YEARS;
-  const count = STATIC_YEARS.length;
-  const centered = year - Math.floor(count / 2);
-  const start = Math.min(Math.max(centered, FIRST_YEAR), LAST_YEAR - count + 1);
-  return Array.from({ length: count }, (_, i) => start + i);
+  const main = yearsFrom(MAIN_CHART_START, CHART_LENGTH);
+  if (main.includes(year)) return main;
+  const [first, last] = STATIC_YEARS.includes(year)
+    ? [FIRST_STATIC_YEAR, LAST_STATIC_YEAR]
+    : [FIRST_YEAR, LAST_YEAR];
+  const centered = year - Math.floor(CHART_LENGTH / 2);
+  return yearsFrom(Math.min(Math.max(centered, first), last - CHART_LENGTH + 1), CHART_LENGTH);
 }
 
 const MardiGras = {
-  STATIC_YEARS, FIRST_YEAR, LAST_YEAR, BUCKETS, possibleDates, mardiGrasDate, currentSeason,
+  STATIC_YEARS, FEATURED_YEARS, FIRST_YEAR, LAST_YEAR, BUCKETS, possibleDates, mardiGrasDate, currentSeason,
   kingCakeDays, kingCakeDaysLabel, kingCakeComparison, formatMonthDay, formatDate,
   formatLongDate, ordinal, findDateIndex, bucketForIndex, bucketForYear, bucketRange,
   rarityForIndex, neighborYears,

@@ -2,7 +2,10 @@
 // ABOUTME: Run with `node --test`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { existsSync } = require("node:fs");
+const { resolve } = require("node:path");
 const calc = require("../calculator.js");
+const views = require("../views.js");
 
 test("known Mardi Gras dates", () => {
   const known = { 2018: "Feb 13", 2024: "Feb 13", 2025: "Mar 4", 2026: "Feb 17", 2027: "Feb 9", 2028: "Feb 29", 2038: "Mar 9" };
@@ -50,16 +53,22 @@ test("the answer says yes or no, and uses past tense for finished seasons", () =
 });
 
 test("titles carry the year, verdict and date", () => {
-  assert.equal(calc.yearTitle(2028, 2027), "Mardi Gras 2028 Is Late: Fat Tuesday Is Feb 29");
-  assert.equal(calc.yearTitle(2026, 2027), "Mardi Gras 2026 Was Right on Time: Fat Tuesday Was Feb 17");
+  assert.equal(calc.yearTitle(2028), "Mardi Gras 2028: Late, Fat Tuesday Feb 29");
+  assert.equal(calc.yearTitle(2026), "Mardi Gras 2026: Right on Time, Fat Tuesday Feb 17");
+});
+
+test("year titles, descriptions and cards never go stale", () => {
   for (const year of calc.STATIC_YEARS) {
-    assert.ok(calc.yearTitle(year, 2027).length <= 60, calc.yearTitle(year, 2027));
-    assert.ok(calc.yearDescription(year, 2027).length <= 160, calc.yearDescription(year, 2027));
+    for (const copy of [calc.yearTitle(year), calc.yearDescription(year), views.cardHeadline(year)]) {
+      assert.doesNotMatch(copy, /\b(is|was|it's|that's)\b/i, copy);
+    }
+    assert.ok(calc.yearTitle(year).length <= 60, calc.yearTitle(year));
+    assert.ok(calc.yearDescription(year).length <= 160, calc.yearDescription(year));
   }
 });
 
 test("home title stays different from the year page title", () => {
-  assert.notEqual(calc.homeTitle(2027), calc.yearTitle(2027, 2027));
+  assert.notEqual(calc.homeTitle(2027), calc.yearTitle(2027));
 });
 
 test("ordinals read correctly", () => {
@@ -97,18 +106,49 @@ test("year validation", () => {
   for (const year of ["1582", "10000", "", null, "20x7"]) assert.equal(calc.validYear(year), false);
 });
 
-test("chart window is the published years, or centered on a year outside them", () => {
-  assert.deepEqual(calc.chartYears(2027), calc.STATIC_YEARS);
-  const far = calc.chartYears(2100);
-  assert.equal(far.length, calc.STATIC_YEARS.length);
-  assert.ok(far.includes(2100));
+test("years from 1900 to 3000 have pages, and 2000 to 2050 are featured", () => {
+  const edges = (years) => [years[0], years.at(-1), years.length];
+  assert.deepEqual(edges(calc.STATIC_YEARS), [1900, 3000, 1101]);
+  assert.deepEqual(edges(calc.FEATURED_YEARS), [2000, 2050, 51]);
+});
+
+test("the chart shows 23 years that include the chosen one", () => {
+  for (const year of [1583, 1899, 1900, 2010, 2027, 2100, 3000, 3001, 9999]) {
+    const years = calc.chartYears(year);
+    assert.equal(years.length, 23, String(year));
+    assert.ok(years.includes(year), String(year));
+    years.forEach((value, i) => assert.equal(value, years[0] + i));
+  }
+  assert.equal(calc.chartYears(2027)[0], 2018);
+  assert.equal(calc.chartYears(2018)[0], 2018);
+  assert.equal(calc.chartYears(2040)[0], 2018);
   assert.equal(calc.chartYears(1583)[0], 1583);
   assert.equal(calc.chartYears(9999).at(-1), 9999);
 });
 
+test("charts on published pages only link to published pages", () => {
+  for (const year of calc.STATIC_YEARS) {
+    assert.ok(calc.chartYears(year).every((value) => calc.STATIC_YEARS.includes(value)), String(year));
+  }
+});
+
+test("only years without a page are marked nofollow", () => {
+  assert.equal(views.linkAttributes(2027), 'href="/2027"');
+  assert.equal(views.linkAttributes(1876), 'href="/?year=1876" rel="nofollow"');
+});
+
+test("every featured year has a share card", () => {
+  for (const year of calc.FEATURED_YEARS) {
+    assert.ok(existsSync(resolve(__dirname, `../cards/${year}.png`)), String(year));
+  }
+});
+
 test("year links use real pages when they exist", () => {
   assert.equal(calc.yearPath(2027), "/2027");
-  assert.equal(calc.yearPath(2100), "/?year=2100");
+  assert.equal(calc.yearPath(1900), "/1900");
+  assert.equal(calc.yearPath(3000), "/3000");
+  assert.equal(calc.yearPath(1899), "/?year=1899");
+  assert.equal(calc.yearPath(3001), "/?year=3001");
 });
 
 test("finds the years a date happened before and after", () => {
@@ -146,6 +186,6 @@ test("shares of all dates add up to one", () => {
 });
 
 test("rare dates mention their last time in the description", () => {
-  assert.match(calc.yearDescription(2028, 2027), /first on Feb 29 since 1876/);
-  assert.doesNotMatch(calc.yearDescription(2027, 2027), /since/);
+  assert.match(calc.yearDescription(2028), /First on Feb 29 since 1876/);
+  assert.doesNotMatch(calc.yearDescription(2027), /since/);
 });

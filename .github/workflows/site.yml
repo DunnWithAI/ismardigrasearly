@@ -15,26 +15,16 @@ permissions:
 
 concurrency:
   group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # GitHub turns off daily runs after 60 quiet days. Enabling the workflow again resets that clock.
-  keep-awake:
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/enable"
-
-  # The daily run only publishes when the live site is showing an old season.
-  season:
+  build:
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.decide.outputs.publish }}
     steps:
       - uses: actions/checkout@v7
+      # The daily run only publishes when the live site is showing an old season.
       - id: decide
         env:
           EVENT: ${{ github.event_name }}
@@ -46,63 +36,32 @@ jobs:
             live=$(curl -fsS --retry 3 https://ismardigrasearly.com/ | sed -n 's/.*data-season="\([0-9]*\)".*/\1/p')
             now=$(node -p 'require("./scripts/build-season.cjs")')
             echo "Live season: $live. Current season: $now."
-            if [ -n "$live" ] && [ "$live" = "$now" ]; then publish=false; fi
+            if [ "$live" = "$now" ]; then publish=false; fi
           fi
           echo "publish=$publish" >> "$GITHUB_OUTPUT"
-
-  # macOS so the share cards use the same system font as the ones in the repo.
-  build:
-    needs: season
-    if: needs.season.outputs.publish == 'true' || github.event_name == 'pull_request'
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
       - run: node --test
-      - name: Rebuild if the season has changed since the last commit
-        run: |
-          if ! node scripts/generate-pages.cjs --check; then
-            brew install --quiet imagemagick
-            node scripts/generate-pages.cjs
-            node scripts/generate-images.cjs
-          fi
+      - run: node scripts/generate-pages.cjs
       - name: Collect the public files
         run: |
           mkdir _site
-          cp -R ./*.html ./*.js ./*.css ./*.xml ./robots.txt ./*.png ./*.svg ./*.ico CNAME cards fonts _site/
-          find _site -type f | sort
-      - if: needs.season.outputs.publish == 'true'
+          cp -R ./*.html years/*.html ./*.js ./*.css ./*.xml ./robots.txt ./*.png ./*.svg ./*.ico CNAME cards fonts _site/
+          find _site -type f | wc -l
+          test -f _site/1900.html && test -f _site/2027.html && test -f _site/3000.html
+      - if: steps.decide.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@v5
-
-  rehearse:
-    if: github.event_name == 'pull_request'
-    runs-on: macos-latest
-    env:
-      SITE_DATE: "2027-02-10T12:00:00Z"
-    steps:
-      - uses: actions/checkout@v7
-      - run: brew install --quiet imagemagick
-      - name: Render the share cards as they look on Mardi Gras day
+      - name: Rehearse the day after Mardi Gras 2027
+        if: github.event_name == 'pull_request'
         env:
-          SITE_DATE: "2027-02-09T12:00:00Z"
-        run: |
-          node scripts/generate-images.cjs
-          cp -R cards before
-      - name: Build the site as it will look the day after Mardi Gras 2027
+          SITE_DATE: "2027-02-10T12:00:00Z"
         run: |
           node scripts/generate-pages.cjs
-          node scripts/generate-images.cjs
-          node scripts/generate-pages.cjs --check
           grep -q 'data-season="2028"' index.html
-          grep -q 'Mardi Gras 2027 Was Very Early' 2027.html
-      - name: Check that only the 2027 card changed
-        run: |
-          changed=$(diff -rq before cards | sed -n 's/.*cards\/\([0-9]*\)\.png differ/\1/p' | xargs)
-          echo "Changed cards: $changed"
-          test "$changed" = 2027
+          grep -q '<title>Is Mardi Gras Early This Year? No, 2028 Is Late</title>' index.html
+          grep -q '2027 was very early' 2027.html
 
   publish:
-    needs: [season, build]
-    if: needs.season.outputs.publish == 'true'
+    needs: build
+    if: needs.build.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -113,3 +72,14 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v5
+
+  # GitHub turns off daily runs after 60 quiet days. Enabling the workflow again resets that clock.
+  keep-awake:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/enable"

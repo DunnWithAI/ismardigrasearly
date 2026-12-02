@@ -6,6 +6,7 @@
 - `calculator.js` contains date logic, buckets and copy; `views.js` renders year-specific HTML; `script.js` handles the DOM and URLs.
 - `index.html`, `YYYY.html` and `sitemap.xml` are generated; edit the shared source instead.
 - `og-image.png`, `cards/*.png`, `favicon.ico` and `apple-touch-icon.png` are generated from the same code and `favicon.svg`.
+- `years/` holds the generated pages outside 2000–2050. Git ignores it; the workflow builds and publishes it.
 - `_config.yml` keeps docs and tooling off the public site.
 - `is-mardi-gras-early.prd` captures the original product notes.
 

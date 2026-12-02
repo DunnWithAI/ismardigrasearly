@@ -39,9 +39,9 @@
         {{facts}}
         </div>
         <form class="year-picker" id="yearPicker" action="/" method="get">
-          <a class="step" id="previousYear" href="{{previousPath}}" aria-label="{{previousYear}}">−</a>
+          <a class="step" id="previousYear" {{previousLink}} aria-label="{{previousYear}}">−</a>
           <input id="yearInput" name="year" type="number" inputmode="numeric" min="1583" max="9999" step="1" value="{{year}}" aria-label="Year" />
-          <a class="step" id="nextYear" href="{{nextPath}}" aria-label="{{nextYear}}">+</a>
+          <a class="step" id="nextYear" {{nextLink}} aria-label="{{nextYear}}">+</a>
         </form>
       </div>
     </header>

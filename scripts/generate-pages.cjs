@@ -1,6 +1,6 @@
 // ABOUTME: Builds index.html, the year pages and sitemap.xml from src/template.html.
 // ABOUTME: Pass --check to fail if any generated file is out of date.
-const { readFileSync, writeFileSync } = require("node:fs");
+const { mkdirSync, readFileSync, writeFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 const calc = require("../calculator.js");
 const views = require("../views.js");
@@ -38,8 +38,9 @@ function bucketColor(id) {
 }
 
 function page(year, { isHome }) {
-  const title = isHome ? calc.homeTitle(season) : calc.yearTitle(year, season);
-  const description = isHome ? calc.homeDescription(season) : calc.yearDescription(year, season);
+  const hasCard = !isHome && calc.FEATURED_YEARS.includes(year);
+  const title = isHome ? calc.homeTitle(season) : calc.yearTitle(year);
+  const description = isHome ? calc.homeDescription(season) : calc.yearDescription(year);
   const url = isHome ? `${origin}/` : `${origin}/${year}`;
   const website = { "@type": "WebSite", name: "Is Mardi Gras Early?", url: `${origin}/` };
   const structuredData = isHome
@@ -49,8 +50,8 @@ function page(year, { isHome }) {
     title: escape(title),
     description: escape(description),
     url,
-    image: `${origin}/${isHome ? "og-image" : `cards/${year}`}.png`,
-    imageAlt: escape(isHome ? "Is Mardi Gras Early?" : calc.yearAnswer(year, season)),
+    image: `${origin}/${hasCard ? `cards/${year}` : "og-image"}.png`,
+    imageAlt: escape(hasCard ? calc.yearTitle(year) : "Is Mardi Gras Early?"),
     themeColor: bucketColor(calc.bucketForYear(year).id),
     structuredData: JSON.stringify(structuredData),
     year,
@@ -58,9 +59,9 @@ function page(year, { isHome }) {
     bucket: calc.bucketForYear(year).id,
     answer: escape(views.headline(year, season)),
     previousYear: year - 1,
-    previousPath: calc.yearPath(year - 1),
+    previousLink: views.linkAttributes(year - 1),
     nextYear: year + 1,
-    nextPath: calc.yearPath(year + 1),
+    nextLink: views.linkAttributes(year + 1),
     facts: views.factsHtml(year),
     strandSummary: views.strandSummary(year),
     strand: views.strandHtml(year),
@@ -72,10 +73,13 @@ function page(year, { isHome }) {
 }
 
 output("index.html", page(season, { isHome: true }));
+// Featured years are saved in the repo. The rest go in years/, which git ignores and the workflow publishes.
+mkdirSync(resolve(root, "years"), { recursive: true });
 for (const year of calc.STATIC_YEARS) {
-  output(`${year}.html`, page(year, { isHome: false }));
+  const folder = calc.FEATURED_YEARS.includes(year) ? "" : "years/";
+  output(`${folder}${year}.html`, page(year, { isHome: false }));
 }
 
-const paths = ["/", ...calc.STATIC_YEARS.map((year) => `/${year}`)];
+const paths = ["/", ...calc.FEATURED_YEARS.map((year) => `/${year}`)];
 output("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((path) => `  <url><loc>${origin}${path}</loc></url>`).join("\n")}\n</urlset>\n`);
 console.log(`${check ? "Checked" : "Generated"} the home page, ${calc.STATIC_YEARS.length} year pages and sitemap.xml.`);

@@ -6,7 +6,6 @@ const { tmpdir } = require("node:os");
 const { resolve, join } = require("node:path");
 const calc = require("../calculator.js");
 const views = require("../views.js");
-const season = require("./build-season.cjs");
 
 const root = resolve(__dirname, "..");
 const chrome = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -15,7 +14,7 @@ const styles = readFileSync(resolve(root, "styles.css"), "utf8").replace("/fonts
 const icon = readFileSync(resolve(root, "favicon.svg"), "utf8");
 
 const cardStyles = `
-  body { display: flex; flex-direction: column; width: 1200px; height: 630px; overflow: hidden; }
+  body { display: flex; flex-direction: column; width: 1200px; height: 630px; min-height: 0; overflow: hidden; }
   .top { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 72px; background: var(--bucket); color: var(--on-bucket); }
   .top h1 { margin: 0; max-width: none; font-size: 112px; }
   .top p { max-width: none; margin-top: 30px; font-size: 44px; font-weight: 600; line-height: 1.2; }
@@ -61,10 +60,10 @@ try {
     strand: views.strandHtml(null),
     note: "Very early, early, right on time, late or very late.",
   });
-  for (const year of calc.STATIC_YEARS) {
+  for (const year of calc.FEATURED_YEARS) {
     card(`cards/${year}.png`, {
       bucket: calc.bucketForYear(year).id,
-      headline: views.headline(year, season),
+      headline: views.cardHeadline(year),
       detail: calc.formatLongDate(calc.mardiGrasDate(year)),
       strand: views.strandHtml(year),
       note: views.strandSummary(year),
@@ -78,7 +77,7 @@ try {
     return file;
   });
   execFileSync("magick", [...sizes, resolve(root, "favicon.ico")]);
-  console.log(`Rendered ${calc.STATIC_YEARS.length + 1} share cards, favicon.ico and apple-touch-icon.png.`);
+  console.log(`Rendered ${calc.FEATURED_YEARS.length + 1} share cards, favicon.ico and apple-touch-icon.png.`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

@@ -12,6 +12,17 @@ function headline(year, season) {
   return calc.yearAnswer(year, season).replace("Mardi Gras", "Mardi\u00a0Gras");
 }
 
+// Keeps the question on one line and the verdict on the next.
+function cardHeadline(year) {
+  const { name } = calc.bucketForYear(year);
+  return `Mardi\u00a0Gras\u00a0${year}? ${name[0]}${name.slice(1).toLowerCase()}.`;
+}
+
+// Years without their own page open the calculator, which crawlers can't read, so they skip it.
+function linkAttributes(year) {
+  return `href="${calc.yearPath(year)}"${calc.STATIC_YEARS.includes(year) ? "" : ' rel="nofollow"'}`;
+}
+
 function factsHtml(year) {
   const date = calc.mardiGrasDate(year);
   const comparison = calc.kingCakeComparison(year);
@@ -44,7 +55,7 @@ function strandSummary(year) {
 }
 
 function yearLink(year) {
-  return `<a href="${calc.yearPath(year)}">${year}</a>`;
+  return `<a ${linkAttributes(year)}>${year}</a>`;
 }
 
 function rarityHtml(year) {
@@ -69,7 +80,7 @@ function chartHtml(year) {
     const date = calc.mardiGrasDate(item);
     const bucket = calc.bucketForYear(item);
     const current = item === year ? ' aria-current="true"' : "";
-    return `<li><a href="${calc.yearPath(item)}" data-bucket="${bucket.id}"${current}><span class="chart-year">${item}</span> <span class="chart-plot"><i style="left: ${datePosition(calc.findDateIndex(date))}%"></i></span> <span class="chart-date">${calc.formatDate(date)}</span> <span class="chart-bucket">${bucket.name}</span></a></li>`;
+    return `<li><a ${linkAttributes(item)} data-bucket="${bucket.id}"${current}><span class="chart-year">${item}</span> <span class="chart-plot"><i style="left: ${datePosition(calc.findDateIndex(date))}%"></i></span> <span class="chart-date">${calc.formatDate(date)}</span> <span class="chart-bucket">${bucket.name}</span></a></li>`;
   }).join("\n            ");
   const bands = calc.BUCKETS.map((bucket) => `<span>${bucket.name}</span>`).join("");
   return `<div class="chart-bands" aria-hidden="true">${bands}</div>
@@ -91,7 +102,7 @@ function datesTableHtml(year, season) {
 }
 
 const Views = {
-  headline, factsHtml, bucketKeyHtml, strandHtml, strandSummary, rarityHtml, chartHtml, datesTableHtml,
+  headline, cardHeadline, linkAttributes, factsHtml, bucketKeyHtml, strandHtml, strandSummary, rarityHtml, chartHtml, datesTableHtml,
 };
 
 if (typeof module !== "undefined" && module.exports) {
