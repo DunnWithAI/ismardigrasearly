@@ -1,0 +1,10 @@
+# ABOUTME: GitHub Pages settings: keeps project notes and tooling off the public site.
+# ABOUTME: Everything not listed here is published as is.
+exclude:
+  - AGENTS.md
+  - README.md
+  - is-mardi-gras-early.prd
+  - docs
+  - scripts
+  - src
+  - tests

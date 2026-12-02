@@ -1,9 +1,10 @@
-// Local preview with the extensionless .html URLs served by GitHub Pages.
+// ABOUTME: Local preview server with the extensionless .html URLs GitHub Pages serves.
+// ABOUTME: Unknown paths get 404.html, like production.
 const { createServer } = require("node:http");
 const { readFileSync, statSync } = require("node:fs");
 const { resolve, extname, sep } = require("node:path");
 const root = resolve(__dirname, "..");
-const types = { ".html": "text/html", ".txt": "text/plain", ".xml": "application/xml", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
+const types = { ".html": "text/html", ".txt": "text/plain", ".xml": "application/xml", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".woff2": "font/woff2" };
 createServer((req, res) => {
   try {
     const path = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
@@ -14,7 +15,7 @@ createServer((req, res) => {
     res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream" });
     res.end(readFileSync(file));
   } catch {
-    res.writeHead(404, { "Content-Type": "text/plain" });
-    res.end("Not found");
+    res.writeHead(404, { "Content-Type": "text/html" });
+    res.end(readFileSync(resolve(root, "404.html")));
   }
 }).listen(8000, "127.0.0.1", () => console.log("Preview: http://127.0.0.1:8000"));

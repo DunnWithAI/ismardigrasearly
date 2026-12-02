@@ -1,6 +1,34 @@
+// ABOUTME: Mardi Gras date math, the five early-to-late buckets, and the copy built from them.
+// ABOUTME: Shared by the browser and the page generator.
 const MS_DAY = 24 * 60 * 60 * 1000;
-const STATIC_YEARS = [2018, 2025, 2026, 2027, 2028, 2029, 2030];
+const FIRST_YEAR = 1583;
+const LAST_YEAR = 9999;
+const FIRST_STATIC_YEAR = 2018;
+const LAST_STATIC_YEAR = 2040;
+const STATIC_YEARS = Array.from(
+  { length: LAST_STATIC_YEAR - FIRST_STATIC_YEAR + 1 },
+  (_, i) => FIRST_STATIC_YEAR + i
+);
+const MONTHS = ["Jan", "Feb", "Mar"];
 const possibleDates = buildPossibleDates();
+
+// first and last are positions in possibleDates: seven dates each, eight in the middle.
+const BUCKETS = [
+  { id: "very-early", name: "Very Early", answer: "Yes", first: 0, last: 6, tagline: "Blink and you'll miss it." },
+  { id: "early", name: "Early", answer: "Yes", first: 7, last: 13, tagline: "Take that tree down fast." },
+  { id: "right-on-time", name: "Right on Time", answer: "No", first: 14, last: 21, tagline: "Nobody gets to complain." },
+  { id: "late", name: "Late", answer: "No", first: 22, last: 28, tagline: "Pace yourself on the king cake." },
+  { id: "very-late", name: "Very Late", answer: "No", first: 29, last: 35, tagline: "Are we still doing this?" },
+];
+
+// How often a date comes up, as a share of all years. Checked from rarest to most common.
+const RARITIES = [
+  { name: "Very rare", below: 0.01 },
+  { name: "Rare", below: 0.02 },
+  { name: "Uncommon", below: 0.028 },
+  { name: "Common", below: 1 },
+];
+let dateShares = null;
 
 function buildPossibleDates() {
   const dates = [];
@@ -10,10 +38,7 @@ function buildPossibleDates() {
 
   for (let time = start; time <= end; time += MS_DAY) {
     const date = new Date(time);
-    dates.push({
-      month: date.getUTCMonth(),
-      day: date.getUTCDate(),
-    });
+    dates.push({ month: date.getUTCMonth(), day: date.getUTCDate() });
   }
 
   return dates;
@@ -39,52 +64,54 @@ function easterDate(year) {
 }
 
 function mardiGrasDate(year) {
-  const easter = easterDate(year);
-  return new Date(easter.getTime() - 47 * MS_DAY);
+  return new Date(easterDate(year).getTime() - 47 * MS_DAY);
+}
+
+function currentSeason(now = new Date()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Chicago", year: "numeric", month: "numeric", day: "numeric",
+    }).formatToParts(now).map(({ type, value }) => [type, Number(value)])
+  );
+  const today = Date.UTC(parts.year, parts.month - 1, parts.day);
+  return today > mardiGrasDate(parts.year).getTime() ? parts.year + 1 : parts.year;
 }
 
 function kingCakeDays(mardiDate) {
-  const year = mardiDate.getUTCFullYear();
-  const jan6 = Date.UTC(year, 0, 6);
-  const mardiTime = mardiDate.getTime();
-  return Math.round((mardiTime - jan6) / MS_DAY) + 1;
+  const jan6 = Date.UTC(mardiDate.getUTCFullYear(), 0, 6);
+  return Math.round((mardiDate.getTime() - jan6) / MS_DAY) + 1;
 }
 
-function kingCakeDaysForDate(month, day) {
-  const year = 2020; // use leap year for consistency
-  const jan6 = Date.UTC(year, 0, 6);
-  const targetDate = Date.UTC(year, month, day);
-  return Math.round((targetDate - jan6) / MS_DAY) + 1;
+// March dates come one day later in leap years, so they have two possible counts.
+function kingCakeDaysLabel({ month, day }) {
+  const leapYearDays = kingCakeDays(new Date(Date.UTC(2020, month, day)));
+  return month === 2 ? `${leapYearDays - 1} or ${leapYearDays}` : String(leapYearDays);
 }
 
-function formatDate(date, withYear = false) {
-  const monthNames = [
-    "Jan.",
-    "Feb.",
-    "Mar.",
-    "Apr.",
-    "May",
-    "Jun.",
-    "Jul.",
-    "Aug.",
-    "Sep.",
-    "Oct.",
-    "Nov.",
-    "Dec.",
-  ];
-  const month = monthNames[date.getUTCMonth()];
-  const day = date.getUTCDate();
-  const year = date.getUTCFullYear();
-  return withYear ? `${month} ${day}, ${year}` : `${month} ${day}`;
+function kingCakeComparison(year) {
+  if (year <= FIRST_YEAR) return "";
+  const change = kingCakeDays(mardiGrasDate(year)) - kingCakeDays(mardiGrasDate(year - 1));
+  return `${Math.abs(change)} ${change < 0 ? "fewer" : "more"} than ${year - 1}`;
 }
 
-function formatWeekday(date) {
+function formatMonthDay({ month, day }) {
+  return `${MONTHS[month]} ${day}`;
+}
+
+function formatDate(date) {
+  return formatMonthDay({ month: date.getUTCMonth(), day: date.getUTCDate() });
+}
+
+function formatLongDate(date, withYear = true) {
   return new Intl.DateTimeFormat("en-US", {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
+    weekday: "long", month: "long", day: "numeric", year: withYear ? "numeric" : undefined, timeZone: "UTC",
   }).format(date);
+}
+
+function ordinal(number) {
+  const teen = number % 100 >= 11 && number % 100 <= 13;
+  const suffix = teen ? "th" : { 1: "st", 2: "nd", 3: "rd" }[number % 10] || "th";
+  return `${number}${suffix}`;
 }
 
 function findDateIndex(date) {
@@ -93,48 +120,108 @@ function findDateIndex(date) {
   );
 }
 
-function classifyByIndex(index) {
-  const number = index + 1;
-
-  const halves = number <= 18 ? "Early" : "Late";
-
-  let thirds = "Late";
-  if (number <= 12) {
-    thirds = "Early";
-  } else if (number <= 24) {
-    thirds = "Kinda in the Middle";
+function sharesByDate() {
+  if (!dateShares) {
+    const counts = possibleDates.map(() => 0);
+    for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
+      counts[findDateIndex(mardiGrasDate(year))]++;
+    }
+    dateShares = counts.map((count) => count / (LAST_YEAR - FIRST_YEAR + 1));
   }
-
-  let fourths = "Late";
-  if (number <= 9) {
-    fourths = "Early";
-  } else if (number <= 18) {
-    fourths = "Kinda Early";
-  } else if (number <= 27) {
-    fourths = "Kinda Late";
-  }
-
-  return { halves, thirds, fourths };
+  return dateShares;
 }
 
-function yearAnswer(year) {
+function rarityForIndex(index) {
+  const shares = sharesByDate();
+  const share = shares[index];
+  return {
+    name: RARITIES.find(({ below }) => share < below).name,
+    share,
+    relative: share / Math.max(...shares),
+    everyYears: Math.round(1 / share / 5) * 5, // an estimate, so round to the nearest 5
+  };
+}
+
+// The closest years before and after the given one when Mardi Gras lands on this date.
+function neighborYears(index, year) {
+  const search = (step) => {
+    for (let other = year + step; other >= FIRST_YEAR && other <= LAST_YEAR; other += step) {
+      if (findDateIndex(mardiGrasDate(other)) === index) return other;
+    }
+    return null;
+  };
+  return { before: search(-1), after: search(1) };
+}
+
+function bucketForIndex(index) {
+  return BUCKETS.find((bucket) => index >= bucket.first && index <= bucket.last);
+}
+
+function bucketForYear(year) {
+  return bucketForIndex(findDateIndex(mardiGrasDate(year)));
+}
+
+function bucketRange(bucket) {
+  const first = possibleDates[bucket.first];
+  const last = possibleDates[bucket.last];
+  return `${formatMonthDay(first)}–${first.month === last.month ? last.day : formatMonthDay(last)}`;
+}
+
+function yearAnswer(year, season) {
+  const { answer, name } = bucketForYear(year);
+  return `${answer}. Mardi Gras ${year} ${year < season ? "was" : "is"} ${name.toLowerCase()}.`;
+}
+
+function yearTitle(year, season) {
+  const verb = year < season ? "Was" : "Is";
+  return `Mardi Gras ${year} ${verb} ${bucketForYear(year).name}: Fat Tuesday ${verb} ${formatDate(mardiGrasDate(year))}`;
+}
+
+function yearDescription(year, season) {
   const date = mardiGrasDate(year);
-  const verdict = classifyByIndex(findDateIndex(date)).halves;
-  return `Mardi Gras ${year} is ${verdict} — Fat Tuesday ${formatDate(date, true)}`;
+  const verb = year < season ? "was" : "is";
+  const index = findDateIndex(date);
+  const { before } = neighborYears(index, year);
+  const rare = rarityForIndex(index).name.toLowerCase().includes("rare");
+  const ending = rare && before ? `It's the first on ${formatDate(date)} since ${before}.` : "See how it compares.";
+  return `Mardi Gras ${year} ${verb} ${formatLongDate(date, false)}. That's ${bucketForYear(year).name.toLowerCase()}, with ${kingCakeDays(date)} days of king cake. ${ending}`;
 }
 
-function yearDescription(year) {
-  return `${yearAnswer(year)}. That's ${kingCakeDays(mardiGrasDate(year))} days of king cake. Compare the two-, three-, and four-bucket verdicts and settle the debate.`;
+function homeTitle(season) {
+  const { answer, name } = bucketForYear(season);
+  return `Is Mardi Gras Early This Year? ${answer}, ${season} Is ${name}`;
+}
+
+function homeDescription(season) {
+  const date = mardiGrasDate(season);
+  return `Mardi Gras ${season} is ${formatLongDate(date, false)}: ${bucketForYear(season).name.toLowerCase()}. Check any year, see how the date moves, and settle the debate.`;
 }
 
 function validYear(value) {
-  return /^\d{4}$/.test(String(value)) && Number(value) >= 1583 && Number(value) <= 9999;
+  return /^\d{4}$/.test(String(value)) && Number(value) >= FIRST_YEAR && Number(value) <= LAST_YEAR;
 }
 
+function yearPath(year) {
+  return STATIC_YEARS.includes(year) ? `/${year}` : `/?year=${year}`;
+}
+
+function chartYears(year) {
+  if (STATIC_YEARS.includes(year)) return STATIC_YEARS;
+  const count = STATIC_YEARS.length;
+  const centered = year - Math.floor(count / 2);
+  const start = Math.min(Math.max(centered, FIRST_YEAR), LAST_YEAR - count + 1);
+  return Array.from({ length: count }, (_, i) => start + i);
+}
+
+const MardiGras = {
+  STATIC_YEARS, FIRST_YEAR, LAST_YEAR, BUCKETS, possibleDates, mardiGrasDate, currentSeason,
+  kingCakeDays, kingCakeDaysLabel, kingCakeComparison, formatMonthDay, formatDate,
+  formatLongDate, ordinal, findDateIndex, bucketForIndex, bucketForYear, bucketRange,
+  rarityForIndex, neighborYears,
+  yearAnswer, yearTitle, yearDescription, homeTitle, homeDescription, validYear,
+  yearPath, chartYears,
+};
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = {
-    STATIC_YEARS, possibleDates, mardiGrasDate, kingCakeDays, formatDate,
-    formatWeekday, findDateIndex, classifyByIndex, yearAnswer, yearDescription,
-    validYear,
-  };
+  module.exports = MardiGras;
 }
