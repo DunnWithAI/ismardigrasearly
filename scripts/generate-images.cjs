@@ -18,7 +18,7 @@ const cardStyles = `
   .top { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 72px; background: var(--bucket); color: var(--on-bucket); }
   .top h1 { margin: 0; max-width: none; font-size: 112px; }
   .top p { max-width: none; margin-top: 30px; font-size: 44px; font-weight: 600; line-height: 1.2; }
-  .bottom { height: 190px; padding: 24px 72px 0; }
+  .bottom { height: 190px; background: #fff; padding: 24px 72px 0; }
   .strand { height: 80px; }
   .strand .current { width: 58px; border-width: 6px; box-shadow: 0 0 0 6px #fff; }
   .bottom p { max-width: none; margin-top: 8px; font-size: 30px; font-weight: 600; }

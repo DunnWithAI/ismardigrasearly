@@ -47,15 +47,19 @@
     </header>
 
     <main class="wrap">
-      <section class="scale" aria-labelledby="strandSummary">
+      <section class="card scale" aria-labelledby="strandSummary">
         <h2 id="strandSummary">{{strandSummary}}</h2>
         <div class="strand" id="strand" aria-hidden="true">{{strand}}</div>
         <ol class="bucket-key">
           {{bucketKey}}
         </ol>
+        <p class="strand-note">Each bead is a possible date. The bigger the bead, the more often it comes up.</p>
+        <dl class="rarity" id="rarity">
+          {{rarity}}
+        </dl>
       </section>
 
-      <section class="chart-section">
+      <section class="card chart-section">
         <h2>Mardi Gras dates by year</h2>
         <p>Each bead is one year. Left is early, right is late. Pick a year to see its answer.</p>
         <div class="chart" id="chart">
@@ -65,29 +69,39 @@
 
       <section class="faq">
         <h2>Questions people argue about</h2>
-        <h3>How do you decide what counts as early?</h3>
-        <p>Mardi Gras can land on 36 dates. We split them into five groups, in order: seven dates each, with eight in the middle. Very early and early are a yes. Everything else is a no.</p>
-        <h3>Why does Mardi Gras move around?</h3>
-        <p>Mardi Gras is always 47 days before Easter. Easter follows the moon, so it moves each year, and Mardi Gras moves with it.</p>
-        <h3>What are the earliest and latest possible dates?</h3>
-        <p>The earliest is February 3. It last happened in 1818 and won't happen again until 2285. The latest is March 9. It last happened in 1943, and the next one is <a href="/2038">2038</a>.</p>
-        <h3>Why does the timing matter?</h3>
-        <p>King cake and weather. Carnival always starts January 6, so an early Mardi Gras means fewer days of king cake. Early February can mean a coat on the parade route. Early March can mean a sunburn.</p>
-        <h3>When do the parades roll?</h3>
-        <p>New Orleans parades fill the weeks before Mardi Gras day, with the big ones on the last two weekends. See dates, times and routes on the <a href="https://mardigras.fyi/parade-schedule">Mardi Gras FYI parade schedule</a>.</p>
+        <details class="card">
+          <summary>How do you decide what counts as early?</summary>
+          <p>Mardi Gras can land on 36 dates. We split them into five groups, in order: seven dates each, with eight in the middle.</p>
+        </details>
+        <details class="card">
+          <summary>Why does Mardi Gras move around?</summary>
+          <p>Mardi Gras is always 47 days before Easter. Easter follows the moon, so it moves each year, and Mardi Gras moves with it.</p>
+        </details>
+        <details class="card">
+          <summary>What are the earliest and latest possible dates?</summary>
+          <p>The earliest is February 3. It last happened in 1818 and won't happen again until 2285. The latest is March 9. It last happened in 1943, and the next one is <a href="/2038">2038</a>.</p>
+        </details>
+        <details class="card">
+          <summary>Why does the timing matter?</summary>
+          <p>King cake and weather. Carnival always starts January 6, so an early Mardi Gras means fewer days of king cake. Early February can mean a coat on the parade route. Early March can mean a sunburn.</p>
+        </details>
+        <details class="card">
+          <summary>When do the parades roll?</summary>
+          <p>New Orleans parades fill the weeks before Mardi Gras day, with the big ones on the last two weekends. See dates, times and routes on the <a href="https://mardigras.fyi/parade-schedule">Mardi Gras FYI parade schedule</a>.</p>
+        </details>
       </section>
 
-      <details class="all-dates">
+      <details class="card all-dates">
         <summary>All 36 possible dates</summary>
-        <table>
+        <div class="table-scroll"><table>
           <thead>
-            <tr><th scope="col">Date</th><th scope="col">Verdict</th><th scope="col">King cake days</th></tr>
+            <tr><th scope="col">Date</th><th scope="col">Verdict</th><th scope="col">King cake days</th><th scope="col">About every</th><th scope="col">Last</th><th scope="col">Next</th></tr>
           </thead>
           <tbody id="datesTable">
               {{datesTable}}
           </tbody>
-        </table>
-        <p>March dates have one more day of king cake in leap years. February 29 only happens in leap years.</p>
+        </table></div>
+        <p>Based on every year from 1583 to 9999. March dates have one more day of king cake in leap years. February 29 only happens in leap years.</p>
       </details>
     </main>
 

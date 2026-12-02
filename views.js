@@ -32,13 +32,31 @@ function strandHtml(year) {
   const selected = year === null ? -1 : calc.findDateIndex(calc.mardiGrasDate(year));
   return calc.possibleDates.map((_, index) => {
     const current = index === selected ? ' class="current"' : "";
-    return `<i data-bucket="${calc.bucketForIndex(index).id}"${current}></i>`;
+    // Bead area follows how often the date comes up, so width uses the square root.
+    const size = Math.round(Math.sqrt(calc.rarityForIndex(index).relative) * 100);
+    return `<i data-bucket="${calc.bucketForIndex(index).id}" style="--size: ${size}"${current}></i>`;
   }).join("");
 }
 
 function strandSummary(year) {
   const index = calc.findDateIndex(calc.mardiGrasDate(year));
   return `${calc.formatDate(calc.mardiGrasDate(year))} is the ${calc.ordinal(index + 1)} of 36 possible dates.`;
+}
+
+function yearLink(year) {
+  return `<a href="${calc.yearPath(year)}">${year}</a>`;
+}
+
+function rarityHtml(year) {
+  const index = calc.findDateIndex(calc.mardiGrasDate(year));
+  const { name, everyYears } = calc.rarityForIndex(index);
+  const { before, after } = calc.neighborYears(index, year);
+  const facts = [
+    ["How rare?", `${name}, about once every ${everyYears} years`],
+    [`Last before ${year}`, before ? yearLink(before) : `Before ${calc.FIRST_YEAR}`],
+    [`Next after ${year}`, after ? yearLink(after) : `After ${calc.LAST_YEAR}`],
+  ];
+  return facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("\n          ");
 }
 
 function chartHtml(year) {
@@ -61,17 +79,19 @@ function chartHtml(year) {
           </ol></div>`;
 }
 
-function datesTableHtml(year) {
+function datesTableHtml(year, season) {
   const selected = calc.findDateIndex(calc.mardiGrasDate(year));
   return calc.possibleDates.map((date, index) => {
     const bucket = calc.bucketForIndex(index);
+    const last = calc.neighborYears(index, season).before;
+    const next = calc.neighborYears(index, season - 1).after; // includes the coming season
     const current = index === selected ? ' aria-current="true"' : "";
-    return `<tr data-bucket="${bucket.id}"${current}><td>${calc.formatMonthDay(date)}</td><td><i></i>${bucket.name}</td><td>${calc.kingCakeDaysLabel(date)}</td></tr>`;
+    return `<tr data-bucket="${bucket.id}"${current}><td>${calc.formatMonthDay(date)}</td><td><i></i>${bucket.name}</td><td>${calc.kingCakeDaysLabel(date)}</td><td>${calc.rarityForIndex(index).everyYears} yrs</td><td>${last}</td><td>${next}</td></tr>`;
   }).join("\n              ");
 }
 
 const Views = {
-  headline, factsHtml, bucketKeyHtml, strandHtml, strandSummary, chartHtml, datesTableHtml,
+  headline, factsHtml, bucketKeyHtml, strandHtml, strandSummary, rarityHtml, chartHtml, datesTableHtml,
 };
 
 if (typeof module !== "undefined" && module.exports) {

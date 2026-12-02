@@ -16,6 +16,8 @@ Mardi Gras can land on 36 dates, February 3 to March 9. They split into five eve
 | Late | Feb 25–Mar 2 | No |
 | Very Late | Mar 3–9 | No |
 
+Bead size and the "how rare" line come from counting every year from 1583 to 9999.
+
 Edit `BUCKETS` in `calculator.js` to change names, edges or taglines. Colors are in `styles.css`.
 
 ## What's inside

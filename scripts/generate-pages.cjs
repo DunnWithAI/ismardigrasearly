@@ -64,9 +64,10 @@ function page(year, { isHome }) {
     facts: views.factsHtml(year),
     strandSummary: views.strandSummary(year),
     strand: views.strandHtml(year),
+    rarity: views.rarityHtml(year),
     bucketKey: views.bucketKeyHtml(),
     chart: views.chartHtml(year),
-    datesTable: views.datesTableHtml(year),
+    datesTable: views.datesTableHtml(year, season),
   });
 }
 

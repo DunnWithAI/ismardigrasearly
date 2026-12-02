@@ -38,8 +38,9 @@ function showYear(value) {
   document.getElementById("facts").innerHTML = Views.factsHtml(value);
   document.getElementById("strandSummary").textContent = Views.strandSummary(value);
   document.getElementById("strand").innerHTML = Views.strandHtml(value);
+  document.getElementById("rarity").innerHTML = Views.rarityHtml(value);
   document.getElementById("chart").innerHTML = Views.chartHtml(value);
-  document.getElementById("datesTable").innerHTML = Views.datesTableHtml(value);
+  document.getElementById("datesTable").innerHTML = Views.datesTableHtml(value, season);
   document.querySelector('meta[name="theme-color"]').content =
     getComputedStyle(document.body).getPropertyValue("--bucket").trim();
 

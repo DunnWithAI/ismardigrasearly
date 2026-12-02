@@ -110,3 +110,42 @@ test("year links use real pages when they exist", () => {
   assert.equal(calc.yearPath(2027), "/2027");
   assert.equal(calc.yearPath(2100), "/?year=2100");
 });
+
+test("finds the years a date happened before and after", () => {
+  assert.deepEqual(calc.neighborYears(calc.findDateIndex(calc.mardiGrasDate(2038)), 2038), { before: 1943, after: 2190 });
+  assert.deepEqual(calc.neighborYears(0, 2027), { before: 1818, after: 2285 });
+  assert.equal(calc.neighborYears(0, 1590).before, null);
+});
+
+test("neighbor years land on the same date, with none in between", () => {
+  for (const year of calc.STATIC_YEARS) {
+    const index = calc.findDateIndex(calc.mardiGrasDate(year));
+    const { before, after } = calc.neighborYears(index, year);
+    for (let other = before; other <= after; other++) {
+      const matches = calc.findDateIndex(calc.mardiGrasDate(other)) === index;
+      assert.equal(matches, [before, year, after].includes(other), `${year}: ${other}`);
+    }
+  }
+});
+
+test("rarity matches how often each date comes up", () => {
+  const rarity = (month, day) => calc.rarityForIndex(calc.findDateIndex(new Date(Date.UTC(2020, month, day))));
+  assert.equal(rarity(1, 3).name, "Very rare");
+  assert.equal(rarity(1, 29).name, "Very rare");
+  assert.equal(rarity(2, 9).name, "Very rare");
+  assert.equal(rarity(1, 6).name, "Rare");
+  assert.equal(rarity(2, 8).name, "Rare");
+  assert.equal(rarity(1, 7).name, "Uncommon");
+  assert.equal(rarity(1, 9).name, "Common");
+  assert.equal(rarity(1, 9).everyYears, 30);
+});
+
+test("shares of all dates add up to one", () => {
+  const total = calc.possibleDates.reduce((sum, _, index) => sum + calc.rarityForIndex(index).share, 0);
+  assert.ok(Math.abs(total - 1) < 1e-9);
+});
+
+test("rare dates mention their last time in the description", () => {
+  assert.match(calc.yearDescription(2028, 2027), /first on Feb 29 since 1876/);
+  assert.doesNotMatch(calc.yearDescription(2027, 2027), /since/);
+});

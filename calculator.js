@@ -21,6 +21,15 @@ const BUCKETS = [
   { id: "very-late", name: "Very Late", answer: "No", first: 29, last: 35, tagline: "Are we still doing this?" },
 ];
 
+// How often a date comes up, as a share of all years. Checked from rarest to most common.
+const RARITIES = [
+  { name: "Very rare", below: 0.01 },
+  { name: "Rare", below: 0.02 },
+  { name: "Uncommon", below: 0.028 },
+  { name: "Common", below: 1 },
+];
+let dateShares = null;
+
 function buildPossibleDates() {
   const dates = [];
   const baseYear = 2020; // leap year to include Feb 29
@@ -111,6 +120,39 @@ function findDateIndex(date) {
   );
 }
 
+function sharesByDate() {
+  if (!dateShares) {
+    const counts = possibleDates.map(() => 0);
+    for (let year = FIRST_YEAR; year <= LAST_YEAR; year++) {
+      counts[findDateIndex(mardiGrasDate(year))]++;
+    }
+    dateShares = counts.map((count) => count / (LAST_YEAR - FIRST_YEAR + 1));
+  }
+  return dateShares;
+}
+
+function rarityForIndex(index) {
+  const shares = sharesByDate();
+  const share = shares[index];
+  return {
+    name: RARITIES.find(({ below }) => share < below).name,
+    share,
+    relative: share / Math.max(...shares),
+    everyYears: Math.round(1 / share / 5) * 5, // an estimate, so round to the nearest 5
+  };
+}
+
+// The closest years before and after the given one when Mardi Gras lands on this date.
+function neighborYears(index, year) {
+  const search = (step) => {
+    for (let other = year + step; other >= FIRST_YEAR && other <= LAST_YEAR; other += step) {
+      if (findDateIndex(mardiGrasDate(other)) === index) return other;
+    }
+    return null;
+  };
+  return { before: search(-1), after: search(1) };
+}
+
 function bucketForIndex(index) {
   return BUCKETS.find((bucket) => index >= bucket.first && index <= bucket.last);
 }
@@ -138,7 +180,11 @@ function yearTitle(year, season) {
 function yearDescription(year, season) {
   const date = mardiGrasDate(year);
   const verb = year < season ? "was" : "is";
-  return `Mardi Gras ${year} ${verb} ${formatLongDate(date, false)}. That's ${bucketForYear(year).name.toLowerCase()}, with ${kingCakeDays(date)} days of king cake. See how it compares.`;
+  const index = findDateIndex(date);
+  const { before } = neighborYears(index, year);
+  const rare = rarityForIndex(index).name.toLowerCase().includes("rare");
+  const ending = rare && before ? `It's the first on ${formatDate(date)} since ${before}.` : "See how it compares.";
+  return `Mardi Gras ${year} ${verb} ${formatLongDate(date, false)}. That's ${bucketForYear(year).name.toLowerCase()}, with ${kingCakeDays(date)} days of king cake. ${ending}`;
 }
 
 function homeTitle(season) {
@@ -171,6 +217,7 @@ const MardiGras = {
   STATIC_YEARS, FIRST_YEAR, LAST_YEAR, BUCKETS, possibleDates, mardiGrasDate, currentSeason,
   kingCakeDays, kingCakeDaysLabel, kingCakeComparison, formatMonthDay, formatDate,
   formatLongDate, ordinal, findDateIndex, bucketForIndex, bucketForYear, bucketRange,
+  rarityForIndex, neighborYears,
   yearAnswer, yearTitle, yearDescription, homeTitle, homeDescription, validYear,
   yearPath, chartYears,
 };
