@@ -1,0 +1,85 @@
+# ABOUTME: Tests the site, and publishes it from main when main changes or a new season starts.
+# ABOUTME: Pull requests also rehearse the day after Mardi Gras. Nothing is ever pushed to main.
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "15 7 * * *" # 1:15 or 2:15am in New Orleans, after the season rolls over
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      # The daily run only publishes when the live site is showing an old season.
+      - id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          publish=true
+          if [ "$EVENT" = pull_request ]; then
+            publish=false
+          elif [ "$EVENT" = schedule ]; then
+            live=$(curl -fsS --retry 3 https://ismardigrasearly.com/ | sed -n 's/.*data-season="\([0-9]*\)".*/\1/p')
+            now=$(node -p 'require("./scripts/build-season.cjs")')
+            echo "Live season: $live. Current season: $now."
+            if [ "$live" = "$now" ]; then publish=false; fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - run: node --test
+      - run: node scripts/generate-pages.cjs
+      - name: Collect the public files
+        run: |
+          mkdir _site
+          cp -R ./*.html years/*.html ./*.js ./*.css ./*.xml ./robots.txt ./*.png ./*.svg ./*.ico CNAME cards fonts _site/
+          find _site -type f | wc -l
+          test -f _site/1900.html && test -f _site/2027.html && test -f _site/3000.html
+      - if: steps.decide.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v5
+      - name: Rehearse the day after Mardi Gras 2027
+        if: github.event_name == 'pull_request'
+        env:
+          SITE_DATE: "2027-02-10T12:00:00Z"
+        run: |
+          node scripts/generate-pages.cjs
+          grep -q 'data-season="2028"' index.html
+          grep -q '<title>Is Mardi Gras Early This Year? No, 2028 Is Late</title>' index.html
+          grep -q '2027 was very early' 2027.html
+
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
+
+  # GitHub turns off daily runs after 60 quiet days. Enabling the workflow again resets that clock.
+  keep-awake:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/enable"

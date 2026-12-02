@@ -7,6 +7,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Page Not Found | Is Mardi Gras Early?</title>
+    <script>
+      // Years without their own page still work, like /1850.
+      const year = window.location.pathname.match(/^\/(\d{4})(?:\.html|\/)?$/)?.[1];
+      if (Number(year) >= 1583) window.location.replace(`/?year=${year}`);
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/styles.css" />
