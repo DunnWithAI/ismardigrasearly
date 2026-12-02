@@ -75,10 +75,12 @@ document.getElementById("yearPicker").addEventListener("submit", (event) => {
 window.addEventListener("popstate", () => showYear(yearFromUrl() ?? season));
 
 const requestedYear = yearFromUrl() ?? season;
-if (window.location.pathname === "/" && yearFromUrl() && MardiGras.STATIC_YEARS.includes(requestedYear)) {
+const hasCleanUrl = window.location.pathname === "/" && yearFromUrl() !== null
+  && MardiGras.STATIC_YEARS.includes(requestedYear);
+if (hasCleanUrl) {
   window.history.replaceState({}, "", `/${requestedYear}${window.location.hash}`);
 }
-// Redraw if the page was built for another year, or before the current season began.
-if (requestedYear !== shownYear || season !== Number(document.body.dataset.season)) {
+// Redraw if the page was built for another year, another season or another URL.
+if (hasCleanUrl || requestedYear !== shownYear || season !== Number(document.body.dataset.season)) {
   showYear(requestedYear);
 }
