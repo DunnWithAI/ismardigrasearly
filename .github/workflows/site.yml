@@ -1,0 +1,115 @@
+# ABOUTME: Tests the site, and publishes it from main when main changes or a new season starts.
+# ABOUTME: Pull requests also rehearse the day after Mardi Gras. Nothing is ever pushed to main.
+name: Site
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "15 7 * * *" # 1:15 or 2:15am in New Orleans, after the season rolls over
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+
+jobs:
+  # GitHub turns off daily runs after 60 quiet days. Enabling the workflow again resets that clock.
+  keep-awake:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/site.yml/enable"
+
+  # The daily run only publishes when the live site is showing an old season.
+  season:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          publish=true
+          if [ "$EVENT" = pull_request ]; then
+            publish=false
+          elif [ "$EVENT" = schedule ]; then
+            live=$(curl -fsS --retry 3 https://ismardigrasearly.com/ | sed -n 's/.*data-season="\([0-9]*\)".*/\1/p')
+            now=$(node -p 'require("./scripts/build-season.cjs")')
+            echo "Live season: $live. Current season: $now."
+            if [ -n "$live" ] && [ "$live" = "$now" ]; then publish=false; fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
+  # macOS so the share cards use the same system font as the ones in the repo.
+  build:
+    needs: season
+    if: needs.season.outputs.publish == 'true' || github.event_name == 'pull_request'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test
+      - name: Rebuild if the season has changed since the last commit
+        run: |
+          if ! node scripts/generate-pages.cjs --check; then
+            brew install --quiet imagemagick
+            node scripts/generate-pages.cjs
+            node scripts/generate-images.cjs
+          fi
+      - name: Collect the public files
+        run: |
+          mkdir _site
+          cp -R ./*.html ./*.js ./*.css ./*.xml ./robots.txt ./*.png ./*.svg ./*.ico CNAME cards fonts _site/
+          find _site -type f | sort
+      - if: needs.season.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v5
+
+  rehearse:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-latest
+    env:
+      SITE_DATE: "2027-02-10T12:00:00Z"
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install --quiet imagemagick
+      - name: Render the share cards as they look on Mardi Gras day
+        env:
+          SITE_DATE: "2027-02-09T12:00:00Z"
+        run: |
+          node scripts/generate-images.cjs
+          cp -R cards before
+      - name: Build the site as it will look the day after Mardi Gras 2027
+        run: |
+          node scripts/generate-pages.cjs
+          node scripts/generate-images.cjs
+          node scripts/generate-pages.cjs --check
+          grep -q 'data-season="2028"' index.html
+          grep -q 'Mardi Gras 2027 Was Very Early' 2027.html
+      - name: Check that only the 2027 card changed
+        run: |
+          changed=$(diff -rq before cards | sed -n 's/.*cards\/\([0-9]*\)\.png differ/\1/p' | xargs)
+          echo "Changed cards: $changed"
+          test "$changed" = 2027
+
+  publish:
+    needs: [season, build]
+    if: needs.season.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

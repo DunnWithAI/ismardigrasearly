@@ -6,6 +6,7 @@ const { tmpdir } = require("node:os");
 const { resolve, join } = require("node:path");
 const calc = require("../calculator.js");
 const views = require("../views.js");
+const season = require("./build-season.cjs");
 
 const root = resolve(__dirname, "..");
 const chrome = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -34,7 +35,7 @@ function screenshot(html, width, height) {
     "--default-background-color=00000000", "--virtual-time-budget=2000",
     `--window-size=${Math.max(width, 600)},${height + 200}`, `--screenshot=${shot}`, `file://${source}`,
   ], { stdio: "ignore" });
-  return [shot, "-crop", `${width}x${height}+0+0`, "+repage", "-strip"];
+  return [shot, "-crop", `${width}x${height}+0+0`, "+repage", "-strip", "-define", "png:exclude-chunks=date,time"];
 }
 
 function card(file, { bucket, headline, detail, strand, note }) {
@@ -60,7 +61,6 @@ try {
     strand: views.strandHtml(null),
     note: "Very early, early, right on time, late or very late.",
   });
-  const season = calc.currentSeason();
   for (const year of calc.STATIC_YEARS) {
     card(`cards/${year}.png`, {
       bucket: calc.bucketForYear(year).id,

@@ -8,7 +8,7 @@ const views = require("../views.js");
 const root = resolve(__dirname, "..");
 const check = process.argv.includes("--check");
 const origin = "https://ismardigrasearly.com";
-const season = calc.currentSeason();
+const season = require("./build-season.cjs");
 const template = readFileSync(resolve(root, "src/template.html"), "utf8");
 const styles = readFileSync(resolve(root, "styles.css"), "utf8");
 const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
