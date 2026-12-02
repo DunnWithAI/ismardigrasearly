@@ -1,200 +1,83 @@
-const yearInput = document.getElementById("yearInput");
-const yearDown = document.getElementById("yearDown");
-const yearUp = document.getElementById("yearUp");
-const mardiDate = document.getElementById("mardiDate");
-const mardiWeekday = document.getElementById("mardiWeekday");
-const halvesResult = document.getElementById("halvesResult");
-const thirdsResult = document.getElementById("thirdsResult");
-const fourthsResult = document.getElementById("fourthsResult");
-const breakdownTable = document.querySelector("#breakdownTable tbody");
-const breakdownCards = document.getElementById("breakdownCards");
-const timelineMarker = document.getElementById("timelineMarker");
-const timelineMarkerLabel = document.getElementById("timelineMarkerLabel");
-const kingCakeDaysEl = document.getElementById("kingCakeDays");
-const kingCakeEndEl = document.getElementById("kingCakeEnd");
+// ABOUTME: Keeps the page in sync with the chosen year and the URL.
+// ABOUTME: The page already holds its answer in HTML; this only redraws it when the year changes.
+const year = {
+  input: document.getElementById("yearInput"),
+  previous: document.getElementById("previousYear"),
+  next: document.getElementById("nextYear"),
+};
+const season = MardiGras.currentSeason();
+let shownYear = Number(document.body.dataset.year);
 
-function renderBreakdownTable(selectedIndex) {
-  breakdownTable.innerHTML = "";
-
-  possibleDates.forEach((date, idx) => {
-    const row = document.createElement("tr");
-    if (idx === selectedIndex) {
-      row.classList.add("highlight");
-    }
-
-    const classification = classifyByIndex(idx);
-    const displayDate = `${formatMonthDay(date.month, date.day)}`;
-
-    const cakeDays = kingCakeDaysForDate(date.month, date.day);
-
-    row.innerHTML = `
-      <td>${displayDate}</td>
-      <td>${cakeDays}</td>
-      <td>${classification.halves}</td>
-      <td>${classification.thirds}</td>
-      <td>${classification.fourths}</td>
-    `;
-
-    breakdownTable.append(row);
-  });
+function yearFromUrl() {
+  const path = window.location.pathname.match(/^\/(\d{4})(?:\.html)?$/)?.[1];
+  const query = new URLSearchParams(window.location.search).get("year");
+  // A year path wins even if a conflicting query is appended.
+  if (MardiGras.validYear(path)) return Number(path);
+  if (MardiGras.validYear(query)) return Number(query);
+  return null;
 }
 
-function renderBreakdownCards(selectedIndex) {
-  breakdownCards.innerHTML = "";
-
-  possibleDates.forEach((date, idx) => {
-    const card = document.createElement("article");
-    card.className = "card-item";
-    if (idx === selectedIndex) {
-      card.classList.add("highlight");
-    }
-
-    const classification = classifyByIndex(idx);
-    const displayDate = `${formatMonthDay(date.month, date.day)}`;
-
-    const cakeDays = kingCakeDaysForDate(date.month, date.day);
-
-    card.innerHTML = `
-      <h3 class="card-title">${displayDate}</h3>
-      <div class="card-meta">King Cake Days: ${cakeDays}</div>
-      <div class="card-meta">Two Buckets: ${classification.halves}</div>
-      <div class="card-meta">Three Buckets: ${classification.thirds}</div>
-      <div class="card-meta">Four Buckets: ${classification.fourths}</div>
-    `;
-
-    breakdownCards.append(card);
-  });
+function setStep(link, target) {
+  const inRange = MardiGras.validYear(target);
+  link.toggleAttribute("inert", !inRange);
+  link.href = MardiGras.yearPath(inRange ? target : shownYear);
+  link.setAttribute("aria-label", String(target));
 }
 
-function formatMonthDay(monthIndex, day) {
-  const monthNames = [
-    "Jan.",
-    "Feb.",
-    "Mar.",
-    "Apr.",
-    "May",
-    "Jun.",
-    "Jul.",
-    "Aug.",
-    "Sep.",
-    "Oct.",
-    "Nov.",
-    "Dec.",
-  ];
-  return `${monthNames[monthIndex]} ${day}`;
+function showYear(value) {
+  shownYear = value;
+  const isHome = yearFromUrl() === null;
+  const hasPage = MardiGras.STATIC_YEARS.includes(value);
+
+  document.title = isHome ? MardiGras.homeTitle(season) : MardiGras.yearTitle(value, season);
+  document.querySelector('link[rel="canonical"]').href =
+    `https://ismardigrasearly.com${!isHome && hasPage ? `/${value}` : "/"}`;
+
+  document.body.dataset.bucket = MardiGras.bucketForYear(value).id;
+  document.getElementById("answer").textContent = Views.headline(value, season);
+  document.getElementById("facts").innerHTML = Views.factsHtml(value);
+  document.getElementById("strandSummary").textContent = Views.strandSummary(value);
+  document.getElementById("strand").innerHTML = Views.strandHtml(value);
+  document.getElementById("chart").innerHTML = Views.chartHtml(value);
+  document.getElementById("datesTable").innerHTML = Views.datesTableHtml(value);
+  document.querySelector('meta[name="theme-color"]').content =
+    getComputedStyle(document.body).getPropertyValue("--bucket").trim();
+
+  year.input.value = String(value);
+  setStep(year.previous, value - 1);
+  setStep(year.next, value + 1);
 }
 
-function updateYearControls(year) {
-  yearInput.value = String(year);
-}
-
-function setYear(year, updateUrl = false) {
-  if (!validYear(year)) {
-    yearInput.value = yearInput.dataset.selectedYear;
+function goToYear(value) {
+  if (!MardiGras.validYear(value)) {
+    year.input.value = String(shownYear);
     return;
   }
-  yearInput.dataset.selectedYear = String(year);
-  updateYearControls(year);
-  const answer = yearAnswer(year);
-  document.title = answer;
-  document.getElementById("yearAnswer").textContent = answer;
-  document.querySelector('meta[name="description"]').content = yearDescription(year);
-  if (updateUrl) {
-    const url = STATIC_YEARS.includes(year) ? `/${year}` : `/?year=${year}`;
-    if (url !== window.location.pathname + window.location.search) {
-      window.history.pushState({}, "", url);
-    }
-  }
-  const queryYear = new URLSearchParams(window.location.search).get("year");
-  const canonical = window.location.pathname === "/" && !validYear(queryYear)
-    ? "https://ismardigrasearly.com/"
-    : STATIC_YEARS.includes(year)
-      ? `https://ismardigrasearly.com/${year}`
-      : "https://ismardigrasearly.com/";
-  document.querySelector('link[rel="canonical"]').href = canonical;
-  document.querySelector('meta[property="og:url"]').content = canonical;
-  for (const selector of ['meta[property="og:title"]', 'meta[name="twitter:title"]']) {
-    document.querySelector(selector).content = answer;
-  }
-  for (const selector of ['meta[property="og:description"]', 'meta[name="twitter:description"]']) {
-    document.querySelector(selector).content = yearDescription(year);
-  }
-  const mardi = mardiGrasDate(year);
-  const index = findDateIndex(mardi);
-  const classification = classifyByIndex(index);
-
-  mardiDate.textContent = formatDate(mardi);
-  mardiWeekday.textContent = formatWeekday(mardi);
-  halvesResult.textContent = classification.halves;
-  thirdsResult.textContent = classification.thirds;
-  fourthsResult.textContent = classification.fourths;
-
-  const cakeDays = kingCakeDays(mardi);
-  kingCakeDaysEl.textContent = cakeDays;
-  kingCakeEndEl.textContent = formatDate(mardi);
-
-  updateTimelineMarker(index, mardi);
-  renderBreakdownTable(index);
-  renderBreakdownCards(index);
+  if (Number(value) === shownYear) return;
+  window.history.pushState({}, "", MardiGras.yearPath(Number(value)));
+  showYear(Number(value));
 }
 
-function updateTimelineMarker(index, date) {
-  if (!timelineMarker || !timelineMarkerLabel || index < 0) {
-    return;
-  }
-
-  const percent = (index / (possibleDates.length - 1)) * 100;
-  timelineMarker.style.left = `${percent}%`;
-  timelineMarkerLabel.textContent = formatDate(date);
+function stepTo(event, change) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+  event.preventDefault();
+  goToYear(shownYear + change);
 }
 
-function init() {
-  const today = new Date();
-  const todayUtc = new Date(
-    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
-  );
-  const thisYear = todayUtc.getUTCFullYear();
-  const thisMardi = mardiGrasDate(thisYear);
+year.previous.addEventListener("click", (event) => stepTo(event, -1));
+year.next.addEventListener("click", (event) => stepTo(event, 1));
+year.input.addEventListener("change", () => goToYear(year.input.value));
+document.getElementById("yearPicker").addEventListener("submit", (event) => {
+  event.preventDefault();
+  goToYear(year.input.value);
+});
+window.addEventListener("popstate", () => showYear(yearFromUrl() ?? season));
 
-  const defaultYear = todayUtc > thisMardi ? thisYear + 1 : thisYear;
-
-  const readYear = () => {
-    const pathYear = window.location.pathname.match(/^\/(\d{4})(?:\.html|\/)?$/)?.[1];
-    const queryYear = new URLSearchParams(window.location.search).get("year");
-    // A year path is authoritative even if a conflicting query is appended.
-    return validYear(pathYear) ? Number(pathYear)
-      : validYear(queryYear) ? Number(queryYear) : defaultYear;
-  };
-  const selectedYear = readYear();
-  if (validYear(new URLSearchParams(window.location.search).get("year")) && STATIC_YEARS.includes(selectedYear)) {
-    window.history.replaceState({}, "", `/${selectedYear}${window.location.hash}`);
-  }
-  setYear(selectedYear);
-  window.addEventListener("popstate", () => setYear(readYear()));
-
-  yearDown.addEventListener("click", () => {
-    setYear(Number(yearInput.value) - 1, true);
-  });
-
-  yearUp.addEventListener("click", () => {
-    setYear(Number(yearInput.value) + 1, true);
-  });
-
-  yearInput.addEventListener("change", (event) => {
-    const value = Number(event.target.value);
-    setYear(value, true);
-  });
-
-  const updateCompact = () => {
-    const panel = document.querySelector(".year-panel");
-    if (!panel) return;
-    const shouldCompact = window.matchMedia("(max-width: 720px)").matches && window.scrollY > 140;
-    panel.classList.toggle("compact", shouldCompact);
-  };
-
-  updateCompact();
-  window.addEventListener("scroll", updateCompact, { passive: true });
-  window.addEventListener("resize", updateCompact);
+const requestedYear = yearFromUrl() ?? season;
+if (window.location.pathname === "/" && yearFromUrl() && MardiGras.STATIC_YEARS.includes(requestedYear)) {
+  window.history.replaceState({}, "", `/${requestedYear}${window.location.hash}`);
 }
-
-init();
+// Redraw if the page was built for another year, or before the current season began.
+if (requestedYear !== shownYear || season !== Number(document.body.dataset.season)) {
+  showYear(requestedYear);
+}

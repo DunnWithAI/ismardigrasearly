@@ -1,18 +1,20 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- `index.html` is the single page entry point and contains the page layout and metadata.
+- `src/template.html` is the single page layout and metadata.
 - `styles.css` holds all styling.
-- `calculator.js` contains shared date logic; `script.js` handles DOM and URL updates.
-- `YYYY.html` pages and `sitemap.xml` are generated; edit the shared source instead.
-- Static assets live at the repo root (`favicon.svg`, `apple-touch-icon.png`, `og-image.png`).
-- `is-mardi-gras-early.prd` captures product notes and positioning.
+- `calculator.js` contains date logic, buckets and copy; `views.js` renders year-specific HTML; `script.js` handles the DOM and URLs.
+- `index.html`, `YYYY.html` and `sitemap.xml` are generated; edit the shared source instead.
+- `og-image.png`, `cards/*.png`, `favicon.ico` and `apple-touch-icon.png` are generated from the same code and `favicon.svg`.
+- `_config.yml` keeps docs and tooling off the public site.
+- `is-mardi-gras-early.prd` captures the original product notes.
 
 ## Build, Test, and Development Commands
-- No build step is required; this is a static site.
 - Preview with `node scripts/serve.cjs` at `http://127.0.0.1:8000/` (supports clean year URLs).
-- After changing the layout, shared calculator, or year list, run `node scripts/generate-years.cjs`.
-- Verify generated files with `node scripts/generate-years.cjs --check`.
+- Test with `node --test`.
+- After changing the layout, shared code, or year list, run `node scripts/generate-pages.cjs`.
+- Verify generated files with `node scripts/generate-pages.cjs --check`.
+- After changing buckets, colors, the font or `favicon.svg`, run `node scripts/generate-images.cjs`.
 
 ## Coding Style & Naming Conventions
 - Indentation: 2 spaces in HTML/CSS/JS.
@@ -21,8 +23,8 @@
 - File names are lowercase with hyphens when multi-word (e.g., `og-image.png`).
 
 ## Testing Guidelines
-- No automated tests are present.
-- Manual verification: open `index.html`, change the year input, and confirm the date, weekday, and classifications update without console errors.
+- `tests/` covers dates, buckets and copy with Node's built-in test runner.
+- Manual verification: open `/`, change the year, and confirm the answer, color, beads and chart update without console errors. Check phone width.
 
 ## Commit & Pull Request Guidelines
 - Commits use short, imperative, sentence-style messages (examples: "Initial site build", "Tighten links, add CNAME, ignore DS_Store").
@@ -30,5 +32,5 @@
 - PRs should include a concise description of the change and, for visual updates, before/after screenshots.
 
 ## Configuration & Content Notes
-- SEO and social metadata live in `index.html`; update `og-image.png` if the hero look changes.
-- Fonts load from Google Fonts; keep new type choices consistent with the existing aesthetic.
+- SEO and social metadata live in `src/template.html`.
+- Fraunces Bold is self-hosted for headings; body text uses the system font.

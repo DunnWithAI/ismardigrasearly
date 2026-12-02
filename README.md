@@ -4,51 +4,49 @@ A tiny static site that answers the age-old New Orleans question: is Mardi Gras 
 
 Yes, of course this was totally vibe coded.
 
-## What’s inside
+## How it decides
 
-- Static HTML/CSS/JS
-- Shared Mardi Gras date calculation (47 days before Easter), used by the browser and page generator
-- Indexable year pages for 2018 and 2025–2030, with dates and verdicts in the HTML
-- Mobile-first layout with tables and card views
+Mardi Gras can land on 36 dates, February 3 to March 9. They split into five even groups:
 
-## Run locally
+| Bucket | Dates | Early? |
+|---|---|---|
+| Very Early | Feb 3–9 | Yes |
+| Early | Feb 10–16 | Yes |
+| Right on Time | Feb 17–24 | No |
+| Late | Feb 25–Mar 2 | No |
+| Very Late | Mar 3–9 | No |
 
-Run `node scripts/serve.cjs` and open `http://127.0.0.1:8000/2026`.
-The preview supports the extensionless `.html` URLs used on GitHub Pages.
+Edit `BUCKETS` in `calculator.js` to change names, edges or taglines. Colors are in `styles.css`.
 
-## Update year pages
+## What's inside
 
-Edit `index.html` for the shared layout and `calculator.js` for the shared date
-functions or `STATIC_YEARS` list. Then run:
+- `src/template.html`: the one page layout
+- `calculator.js`: date math, buckets and copy
+- `views.js`: the parts of the page that change by year
+- `script.js`: year picker and URL handling
+- `index.html`, `YYYY.html`, `sitemap.xml`: generated, do not edit
+- `og-image.png`, `cards/`, `favicon.ico`, `apple-touch-icon.png`: generated images
+- `fonts/`: a small Fraunces Bold file (SIL Open Font License)
 
-```sh
-node scripts/generate-years.cjs
-node scripts/generate-years.cjs --check
-```
+Plain HTML, CSS and JS. No dependencies. GitHub Pages serves `main` as is, minus the files listed in `_config.yml`.
 
-Commit the generated `YYYY.html` files and `sitemap.xml` alongside source changes.
-GitHub Pages serves these files directly from `main` at the repository root; no
-build dependencies or deployment configuration changes are required.
-The headline uses the existing **Two Buckets** verdict; the other verdicts remain
-visible below it. All dates, counts, and classifications use the original math.
-
-Year controls update the URL, title, answer, and metadata. Published years use
-`/YYYY`; older query links such as `/?year=2026` select that year and normalize to
-its path. A year path takes precedence over a conflicting query. Other years
-(1583–9999) remain calculator-only query states canonicalized to the homepage.
-Only real static pages appear in the sitemap and footer links.
-
-## Verify after deployment
+## Work on it
 
 ```sh
-curl -sI https://ismardigrasearly.com/robots.txt  # 200, text/plain
-curl -s https://ismardigrasearly.com/robots.txt  # User-agent and Sitemap
-curl -sI https://ismardigrasearly.com/sitemap.xml  # 200, XML content type
-curl -s https://ismardigrasearly.com/2026 | grep -E '<title>|canonical|id="yearAnswer"|id="mardiDate"'
-curl -s https://ismardigrasearly.com/ | grep -F 'umami.dunn.us'
+node scripts/serve.cjs                  # http://127.0.0.1:8000
+node --test                             # date, bucket and copy tests
+node scripts/generate-pages.cjs         # rebuild pages and sitemap
+node scripts/generate-pages.cjs --check # fail if pages are out of date
+node scripts/generate-images.cjs        # rebuild cards and icons (needs Chrome and ImageMagick)
 ```
 
-Also open `/2025`, `/2026`, and `/?year=2018`; change the year, reload, and use
-Back/Forward. With JavaScript disabled, each published year must still show its
-own answer, date, king-cake count, and three verdicts. Analytics remains Umami
-(`5a2d210d-097d-49d0-b5dc-8baad80b6832`) plus the existing GoatCounter.
+## Once a year, after Mardi Gras
+
+The HTML says which season is next, and whether a year "is" or "was" early. The browser
+fixes this on its own, but search engines and share cards see the saved files. The day
+after Mardi Gras, run both generators and commit the result. `--check` fails until you do.
+
+## URLs
+
+Published years (2018–2040) live at `/YYYY`. Other years (1583–9999) work at `/?year=YYYY`
+and point search engines to the home page. A year in the path beats a year in the query.
