@@ -456,6 +456,10 @@ details[open] > summary::after {
   box-shadow: var(--bead-edge);
 }
 
+.all-dates p + p {
+  margin-top: 0.75rem;
+}
+
 .all-dates [aria-current] td {
   font-weight: 700;
 }
