@@ -2,7 +2,7 @@
 // ABOUTME: Run with `node --test`.
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { existsSync } = require("node:fs");
+const { existsSync, readFileSync } = require("node:fs");
 const { resolve } = require("node:path");
 const calc = require("../calculator.js");
 const views = require("../views.js");
@@ -188,4 +188,21 @@ test("shares of all dates add up to one", () => {
 test("rare dates mention their last time in the description", () => {
   assert.match(calc.yearDescription(2028), /First on Feb 29 since 1876/);
   assert.doesNotMatch(calc.yearDescription(2027), /since/);
+});
+
+const featuredPages = ["index", ...calc.FEATURED_YEARS].map((name) => readFileSync(resolve(__dirname, `../${name}.html`), "utf8"));
+
+test("the parade answer links to the season's schedule and Carnival Score", () => {
+  for (const html of featuredPages) {
+    const season = html.match(/data-season="(\d+)"/)[1];
+    const answer = html.match(/<summary>When do the parades roll\?<\/summary>\s*<p>(.*)<\/p>/)[1];
+    assert.equal(answer, `New Orleans parades fill the weeks before Mardi Gras Day, with the big float parades on the final two weekends. Check every parade's date, start time, and route on the <a href="https://mardigras.fyi/parades/${season}">${season} New Orleans parade schedule</a>, or check how many parades you can walk to from any address with <a href="https://mardigras.fyi/score">Carnival Score</a>.`);
+  }
+});
+
+test("the dates table is followed by a link to exact Carnival dates", () => {
+  for (const html of featuredPages) {
+    const next = html.match(/id="datesTable">[^]*?<\/table><\/div>\s*<p>(.*)<\/p>/)[1];
+    assert.equal(next, 'For exact Carnival start dates, parade weekends, and Ash Wednesday from 2026 through 2036, see the <a href="https://mardigras.fyi/dates">Mardi Gras dates table on Mardi Gras FYI</a>.');
+  }
 });
